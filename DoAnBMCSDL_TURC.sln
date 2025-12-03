@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36603.0 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DoAnBMCSDL_TURC", "DoAnBMCSDL_TURC\DoAnBMCSDL_TURC.csproj", "{0EAB40D4-4F6C-4EDD-BE93-EB450AC3B5AB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0EAB40D4-4F6C-4EDD-BE93-EB450AC3B5AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0EAB40D4-4F6C-4EDD-BE93-EB450AC3B5AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0EAB40D4-4F6C-4EDD-BE93-EB450AC3B5AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0EAB40D4-4F6C-4EDD-BE93-EB450AC3B5AB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {5C3811A1-8044-4CC3-9D7A-42B6E58F1B08}
+	EndGlobalSection
+EndGlobal
