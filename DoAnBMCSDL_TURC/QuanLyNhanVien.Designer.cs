@@ -422,7 +422,7 @@
             this.label4.Size = new System.Drawing.Size(62, 15);
             this.label4.TabIndex = 1;
             this.label4.Text = "Mã NV (*):";
-            this.label4.Click += new System.EventHandler(this.label4_Click);
+      //      this.label4.Click += new System.EventHandler(this.label4_Click);
             // 
             // label3
             // 
@@ -769,7 +769,7 @@
             this.btnXemAudit.TabIndex = 5;
             this.btnXemAudit.Text = "Xem Audit";
             this.btnXemAudit.UseVisualStyleBackColor = false;
-            this.btnXemAudit.Click += new System.EventHandler(this.btnXemAudit_Click);
+///            this.btnXemAudit.Click += new System.EventHandler(this.btnXemAudit_Click);
             // 
             // btnXuatBaoCao
             // 
@@ -784,7 +784,7 @@
             this.btnXuatBaoCao.TabIndex = 4;
             this.btnXuatBaoCao.Text = "Xuất Excel";
             this.btnXuatBaoCao.UseVisualStyleBackColor = false;
-            this.btnXuatBaoCao.Click += new System.EventHandler(this.btnXuatBaoCao_Click);
+//            this.btnXuatBaoCao.Click += new System.EventHandler(this.btnXuatBaoCao_Click);
             // 
             // dtpDenNgay
             // 

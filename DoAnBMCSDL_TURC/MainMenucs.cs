@@ -69,12 +69,22 @@ namespace DoAnBMCSDL_TURC
         {
             try
             {
-                // Kiểm tra kết nối database
+                // SỬA: Sử dụng Database.Con - nó sẽ tự động mở kết nối nếu cần
                 if (Database.Con == null || Database.Con.State != ConnectionState.Open)
                 {
-                    MessageBox.Show("Mất kết nối database. Vui lòng đăng nhập lại!", "Lỗi",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
+                    // Thử kiểm tra kết nối
+                    if (Database.Con==null)
+                    {
+                        MessageBox.Show("Mất kết nối database. Vui lòng đăng nhập lại!", "Lỗi",
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                        // Quay lại màn hình đăng nhập
+                        Database.Close_Connect();
+                        Login loginForm = new Login();
+                        loginForm.Show();
+                        this.Close();
+                        return;
+                    }
                 }
 
                 // Mở form Quản lý đơn hàng
@@ -256,5 +266,8 @@ namespace DoAnBMCSDL_TURC
                 return "STAFF";
             }
         }
+        private Button btnCheckConnection;
+
+      
     }
 }

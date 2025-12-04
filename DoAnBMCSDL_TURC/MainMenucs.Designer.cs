@@ -1,4 +1,8 @@
-﻿namespace DoAnBMCSDL_TURC
+﻿using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace DoAnBMCSDL_TURC
 {
     partial class MainMenu
     {
@@ -207,6 +211,13 @@
             this.panel2.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.ResumeLayout(false);
+
+            this.btnCheckConnection = new Button();
+            this.btnCheckConnection.Location = new Point(650, 20);
+            this.btnCheckConnection.Size = new Size(120, 30);
+            this.btnCheckConnection.Text = "Kiểm tra kết nối";
+        //    this.btnCheckConnection.Click += new EventHandler(btnCheckConnection_Click);
+            this.Controls.Add(this.btnCheckConnection);
         }
 
         #endregion

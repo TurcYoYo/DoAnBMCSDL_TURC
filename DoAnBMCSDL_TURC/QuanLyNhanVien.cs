@@ -4,17 +4,14 @@ using System.Drawing;
 using System.Windows.Forms;
 using Oracle.ManagedDataAccess.Client;
 using System.IO;
-using OfficeOpenXml;
 
 namespace DoAnBMCSDL_TURC
 {
     public partial class QuanLyNhanVien : Form
     {
-        private string connectionString;
         private OracleConnection connection;
         private int currentAdminId;
         private string currentUserRole;
-        private object DatabaseConnection;
 
         public QuanLyNhanVien(int adminId, string userRole)
         {
@@ -22,12 +19,13 @@ namespace DoAnBMCSDL_TURC
             currentAdminId = adminId;
             currentUserRole = userRole;
             lblVaiTro.Text = $"Vai trò: {userRole}";
-            connectionString = Database.ConnectionString;
-            // Thiết lập ngày mặc định cho audit log
-            dtpTuNgay.Value = DateTime.Now.AddDays(-30);
-            dtpDenNgay.Value = DateTime.Now;
 
-            // Kiểm tra quyền và ẩn/hiện chức năng
+            // Thiết lập ngày mặc định cho audit log
+            if (dtpTuNgay != null)
+                dtpTuNgay.Value = DateTime.Now.AddDays(-30);
+            if (dtpDenNgay != null)
+                dtpDenNgay.Value = DateTime.Now;
+
             CheckPermissions();
         }
 
@@ -35,19 +33,17 @@ namespace DoAnBMCSDL_TURC
         {
             bool isAdmin = (currentUserRole == "ADMIN");
 
-            // Chỉ ADMIN mới được thêm NV và xem lương
             btnThemNV.Enabled = isAdmin;
             btnXemLuong.Enabled = isAdmin;
             btnCapNhatLuong.Enabled = isAdmin;
-            txtLuongMoi.Enabled = isAdmin;
+            if (txtLuongMoi != null)
+                txtLuongMoi.Enabled = isAdmin;
 
-            // Chỉ ADMIN mới được xem đầy đủ audit log
-            if (!isAdmin)
+            if (!isAdmin && tabControl1 != null && tabPage2 != null)
             {
                 tabControl1.TabPages.Remove(tabPage2);
             }
 
-            // Hiển thị cảnh báo nếu không phải admin
             if (!isAdmin)
             {
                 lblThongBao.Text = "Chế độ xem: Chỉ xem thông tin cơ bản (không có lương, CMND)";
@@ -59,7 +55,6 @@ namespace DoAnBMCSDL_TURC
         {
             try
             {
-                // Sử dụng connection từ Database class (giống như trong GiamSatAudit)
                 connection = Database.Con;
 
                 if (connection == null || connection.State != ConnectionState.Open)
@@ -70,12 +65,64 @@ namespace DoAnBMCSDL_TURC
                     return;
                 }
 
+                DebugConnection();
                 LoadNhanVienData();
                 LoadAuditLogData();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Lỗi kết nối: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Lỗi kết nối: {ex.Message}\n\n{ex.StackTrace}", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void DebugConnection()
+        {
+            try
+            {
+                using (OracleCommand cmd = new OracleCommand(
+                    "SELECT USER, SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM DUAL", connection))
+                {
+                    using (OracleDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            string currentUser = reader.GetString(0);
+                            string currentSchema = reader.GetString(1);
+
+                            lblThongBao.Text = $"Connected: {currentUser}@{currentSchema}";
+
+                            // Kiểm tra view có tồn tại không
+                            using (OracleCommand checkCmd = new OracleCommand(
+                                "SELECT COUNT(*) FROM USER_VIEWS WHERE VIEW_NAME = 'V_NHANVIEN_BASIC'", connection))
+                            {
+                                int viewExists = Convert.ToInt32(checkCmd.ExecuteScalar());
+
+                                if (viewExists == 0)
+                                {
+                                    MessageBox.Show(
+                                        $"View V_NHANVIEN_BASIC không tồn tại!\n\n" +
+                                        $"Current User: {currentUser}\n" +
+                                        $"Current Schema: {currentSchema}\n\n" +
+                                        $"Vui lòng chạy script Fix_All_Connection_Errors.sql!",
+                                        "Lỗi cấu hình",
+                                        MessageBoxButtons.OK,
+                                        MessageBoxIcon.Error);
+                                }
+                                else
+                                {
+                                    lblThongBao.Text = $"✓ Connected: {currentUser}@{currentSchema} - View OK";
+                                    lblThongBao.ForeColor = Color.Green;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                lblThongBao.Text = $"Debug error: {ex.Message}";
+                lblThongBao.ForeColor = Color.Red;
             }
         }
 
@@ -83,17 +130,78 @@ namespace DoAnBMCSDL_TURC
         {
             try
             {
-                string query = "SELECT * FROM V_NHANVIEN_BASIC ORDER BY MaNV";
+                // Query trực tiếp từ view (không dùng synonym)
+                string query = @"
+                    SELECT 
+                        MaNV,
+                        HoTenNV,
+                        DiaChiNV,
+                        GioiTinhNV,
+                        NgayTao,
+                        NguoiTao
+                    FROM V_NHANVIEN_BASIC 
+                    ORDER BY MaNV";
+
                 OracleDataAdapter adapter = new OracleDataAdapter(query, connection);
                 DataTable dt = new DataTable();
                 adapter.Fill(dt);
 
                 dgvNhanVien.DataSource = dt;
+
+                // Format columns
+                if (dgvNhanVien.Columns.Contains("MaNV"))
+                    dgvNhanVien.Columns["MaNV"].HeaderText = "Mã NV";
+                if (dgvNhanVien.Columns.Contains("HoTenNV"))
+                    dgvNhanVien.Columns["HoTenNV"].HeaderText = "Họ tên";
+                if (dgvNhanVien.Columns.Contains("DiaChiNV"))
+                    dgvNhanVien.Columns["DiaChiNV"].HeaderText = "Địa chỉ";
+                if (dgvNhanVien.Columns.Contains("GioiTinhNV"))
+                    dgvNhanVien.Columns["GioiTinhNV"].HeaderText = "Giới tính";
+                if (dgvNhanVien.Columns.Contains("NgayTao"))
+                    dgvNhanVien.Columns["NgayTao"].HeaderText = "Ngày tạo";
+                if (dgvNhanVien.Columns.Contains("NguoiTao"))
+                    dgvNhanVien.Columns["NguoiTao"].HeaderText = "Người tạo";
+
                 lblThongBao.Text = $"Đã tải {dt.Rows.Count} nhân viên";
+                lblThongBao.ForeColor = Color.Green;
+            }
+            catch (OracleException oex)
+            {
+                string errorMsg = "";
+
+                switch (oex.Number)
+                {
+                    case 1775:
+                        errorMsg = "Lỗi ORA-01775: Synonym loop!\n\n" +
+                                  "Vui lòng chạy script Fix_All_Connection_Errors.sql";
+                        break;
+                    case 942:
+                        errorMsg = "Lỗi ORA-00942: View không tồn tại!\n\n" +
+                                  "View V_NHANVIEN_BASIC chưa được tạo hoặc không có quyền.\n\n" +
+                                  "Chạy script: Fix_All_Connection_Errors.sql";
+                        break;
+                    case 1031:
+                        errorMsg = "Lỗi ORA-01031: Không đủ quyền!\n\n" +
+                                  "User hiện tại không có quyền SELECT trên view.";
+                        break;
+                    default:
+                        errorMsg = $"Lỗi Oracle #{oex.Number}: {oex.Message}";
+                        break;
+                }
+
+                MessageBox.Show(errorMsg, "Lỗi tải dữ liệu",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                lblThongBao.Text = $"Lỗi: ORA-{oex.Number}";
+                lblThongBao.ForeColor = Color.Red;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Lỗi tải dữ liệu: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Lỗi: {ex.Message}\n\n{ex.StackTrace}", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                lblThongBao.Text = "Lỗi tải dữ liệu";
+                lblThongBao.ForeColor = Color.Red;
             }
         }
 
@@ -101,6 +209,8 @@ namespace DoAnBMCSDL_TURC
         {
             try
             {
+                if (dgvAuditLog == null) return;
+
                 string query = @"
                     SELECT LOG_ID, LOG_TIME, USERNAME, ACTION, 
                            TABLE_NAME, RECORD_ID, IP_ADDRESS 
@@ -116,13 +226,13 @@ namespace DoAnBMCSDL_TURC
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Lỗi tải audit log: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // Không hiển thị lỗi nếu tab audit không có
+                Console.WriteLine($"Audit log error: {ex.Message}");
             }
         }
 
         private void btnThemNV_Click(object sender, EventArgs e)
         {
-            // Kiểm tra dữ liệu đầu vào
             if (string.IsNullOrWhiteSpace(txtMaNV.Text) ||
                 string.IsNullOrWhiteSpace(txtHoTen.Text) ||
                 string.IsNullOrWhiteSpace(txtSDT.Text) ||
@@ -136,6 +246,7 @@ namespace DoAnBMCSDL_TURC
 
             try
             {
+                // SỬA: Bỏ schema prefix
                 using (OracleCommand cmd = new OracleCommand("ADD_NHANVIEN", connection))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
@@ -144,21 +255,18 @@ namespace DoAnBMCSDL_TURC
                     cmd.Parameters.Add("p_manv", OracleDbType.Int32).Value = int.Parse(txtMaNV.Text);
                     cmd.Parameters.Add("p_hotennv", OracleDbType.NVarchar2).Value = txtHoTen.Text;
                     cmd.Parameters.Add("p_sdtnv", OracleDbType.Varchar2).Value = txtSDT.Text;
-                    cmd.Parameters.Add("p_diachi", OracleDbType.NVarchar2).Value = txtDiaChi.Text;
+                    cmd.Parameters.Add("p_diachi", OracleDbType.NVarchar2).Value = txtDiaChi.Text ?? "";
                     cmd.Parameters.Add("p_matkhau", OracleDbType.Varchar2).Value = txtMatKhau.Text;
                     cmd.Parameters.Add("p_gioitinh", OracleDbType.NVarchar2).Value = cmbGioiTinh.SelectedItem?.ToString() ?? "Khác";
                     cmd.Parameters.Add("p_email", OracleDbType.Varchar2).Value = txtEmail.Text;
-                    cmd.Parameters.Add("p_luong", OracleDbType.Varchar2).Value = txtLuong.Text;
-                    cmd.Parameters.Add("p_cmnd", OracleDbType.Varchar2).Value = txtCMND.Text;
+                    cmd.Parameters.Add("p_luong", OracleDbType.Varchar2).Value = txtLuong.Text ?? "10000000";
+                    cmd.Parameters.Add("p_cmnd", OracleDbType.Varchar2).Value = txtCMND.Text ?? "";
 
-                    connection.Open();
                     cmd.ExecuteNonQuery();
-                    connection.Close();
 
                     MessageBox.Show("Thêm nhân viên thành công!", "Thành công",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    // Clear form và reload data
                     ClearForm();
                     LoadNhanVienData();
                     LoadAuditLogData();
@@ -166,26 +274,35 @@ namespace DoAnBMCSDL_TURC
             }
             catch (OracleException ex)
             {
-                connection.Close();
-                if (ex.Number == 20007) // Lỗi quyền
+                if (ex.Number == 20007)
                 {
                     MessageBox.Show("Chỉ ADMIN mới được thêm nhân viên!", "Lỗi quyền",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
-                else if (ex.Number == 1) // Violation unique constraint
+                else if (ex.Number == 1 || ex.Number == 20020)
                 {
                     MessageBox.Show("Mã nhân viên đã tồn tại!", "Lỗi dữ liệu",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
+                else if (ex.Number == 6550)
+                {
+                    MessageBox.Show(
+                        "Procedure ADD_NHANVIEN không tồn tại hoặc không có quyền!\n\n" +
+                        $"Lỗi: {ex.Message}\n\n" +
+                        "Vui lòng kiểm tra:\n" +
+                        "1. Procedure đã được tạo chưa?\n" +
+                        "2. User có quyền EXECUTE chưa?",
+                        "Lỗi procedure",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
                 else
                 {
-                    MessageBox.Show($"Lỗi thêm nhân viên: {ex.Message}", "Lỗi",
+                    MessageBox.Show($"Lỗi Oracle #{ex.Number}: {ex.Message}", "Lỗi",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             catch (Exception ex)
             {
-                connection.Close();
                 MessageBox.Show($"Lỗi: {ex.Message}", "Lỗi",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -204,65 +321,156 @@ namespace DoAnBMCSDL_TURC
 
             try
             {
-                using (OracleCommand cmd = new OracleCommand("VIEW_NHANVIEN_SALARY", connection))
+                // Query trực tiếp từ view
+                string query = @"
+                    SELECT 
+                        MaNV,
+                        HoTenNV,
+                        Luong_Encrypted,
+                        CMND_Encrypted
+                    FROM V_NHANVIEN_FULL
+                    WHERE MaNV = :MaNV";
+
+                using (OracleCommand cmd = new OracleCommand(query, connection))
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("MaNV", OracleDbType.Int32).Value = selectedMaNV;
 
-                    cmd.Parameters.Add("p_admin_manv", OracleDbType.Int32).Value = currentAdminId;
-                    cmd.Parameters.Add("p_manv", OracleDbType.Int32).Value = selectedMaNV;
-                    cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-
-                    connection.Open();
-                    OracleDataReader reader = cmd.ExecuteReader();
-
-                    if (reader.Read())
+                    using (OracleDataReader reader = cmd.ExecuteReader())
                     {
-                        string luongEncrypted = reader["Luong_Encrypted"]?.ToString();
-                        string cmndEncrypted = reader["CMND_Encrypted"]?.ToString();
-
-                        // Giải mã lương và CMND
-                        using (OracleCommand decryptCmd = new OracleCommand("SELECT DECRYPT_RSA(:encrypted) FROM DUAL", connection))
+                        if (reader.Read())
                         {
-                            decryptCmd.Parameters.Add("encrypted", OracleDbType.Raw).Value =
-                                Convert.FromBase64String(luongEncrypted);
-                            string luong = decryptCmd.ExecuteScalar()?.ToString();
+                            int manv = reader.GetInt32(0);
+                            string hoten = reader.GetString(1);
 
-                            decryptCmd.Parameters.Clear();
-                            decryptCmd.Parameters.Add("encrypted", OracleDbType.Raw).Value =
-                                Convert.FromBase64String(cmndEncrypted);
-                            string cmnd = decryptCmd.ExecuteScalar()?.ToString();
+                            // Lấy encrypted data
+                            string luong = "Không có";
+                            string cmnd = "Không có";
 
-                            MessageBox.Show($"Thông tin nhân viên {selectedMaNV}:\n\n" +
-                                          $"Lương: {luong} VND\n" +
-                                          $"CMND: {cmnd}",
-                                          "Thông tin bảo mật - Chỉ ADMIN",
-                                          MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            // Giải mã Luong_RSA
+                            if (!reader.IsDBNull(2))
+                            {
+                                byte[] luongEncrypted = (byte[])reader.GetValue(2);
+
+                                if (luongEncrypted != null && luongEncrypted.Length > 0)
+                                {
+                                    try
+                                    {
+                                        using (OracleCommand decryptCmd = new OracleCommand(
+                                            "SELECT DECRYPT_RSA(:encrypted) FROM DUAL", connection))
+                                        {
+                                            decryptCmd.Parameters.Add("encrypted", OracleDbType.Raw).Value = luongEncrypted;
+                                            object result = decryptCmd.ExecuteScalar();
+
+                                            if (result != null && result != DBNull.Value)
+                                                luong = result.ToString();
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        luong = "Lỗi giải mã";
+                                    }
+                                }
+                            }
+
+                            // Giải mã CMND_RSA
+                            if (!reader.IsDBNull(3))
+                            {
+                                byte[] cmndEncrypted = (byte[])reader.GetValue(3);
+
+                                if (cmndEncrypted != null && cmndEncrypted.Length > 0)
+                                {
+                                    try
+                                    {
+                                        using (OracleCommand decryptCmd = new OracleCommand(
+                                            "SELECT DECRYPT_RSA(:encrypted) FROM DUAL", connection))
+                                        {
+                                            decryptCmd.Parameters.Add("encrypted", OracleDbType.Raw).Value = cmndEncrypted;
+                                            object result = decryptCmd.ExecuteScalar();
+
+                                            if (result != null && result != DBNull.Value)
+                                                cmnd = result.ToString();
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        cmnd = "Lỗi giải mã";
+                                    }
+                                }
+                            }
+
+                            // Ghi log
+                            LogAuditAction("VIEW_SALARY", "NHANVIEN", selectedMaNV);
+
+                            MessageBox.Show(
+                                $"THÔNG TIN NHÂN VIÊN #{manv}\n" +
+                                $"Họ tên: {hoten}\n\n" +
+                                $"═══════════════════════════\n" +
+                                $"Lương: {luong} VND\n" +
+                                $"CMND: {cmnd}\n" +
+                                $"═══════════════════════════\n\n" +
+                                $"⚠ Chỉ ADMIN mới xem được thông tin này",
+                                "Thông tin bảo mật",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+                        }
+                        else
+                        {
+                            MessageBox.Show("Không tìm thấy thông tin nhân viên!", "Lỗi",
+                                MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
-
-                    reader.Close();
-                    connection.Close();
                 }
             }
             catch (OracleException ex)
             {
-                connection.Close();
-                if (ex.Number == 20010) // Lỗi quyền
+                if (ex.Number == 942)
+                {
+                    MessageBox.Show(
+                        "View V_NHANVIEN_FULL không tồn tại hoặc không có quyền!\n\n" +
+                        "Chỉ ADMIN mới được xem lương và CMND.\n\n" +
+                        "Vui lòng chạy script Fix_All_Connection_Errors.sql",
+                        "Lỗi quyền",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                else if (ex.Number == 1031)
                 {
                     MessageBox.Show("Chỉ ADMIN mới được xem lương và CMND!", "Lỗi quyền",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else
                 {
-                    MessageBox.Show($"Lỗi: {ex.Message}", "Lỗi",
+                    MessageBox.Show($"Lỗi Oracle #{ex.Number}: {ex.Message}", "Lỗi",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             catch (Exception ex)
             {
-                connection.Close();
-                MessageBox.Show($"Lỗi: {ex.Message}", "Lỗi",
+                MessageBox.Show($"Lỗi: {ex.Message}\n\n{ex.StackTrace}", "Lỗi",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LogAuditAction(string action, string tableName, int recordId)
+        {
+            try
+            {
+                string logQuery = @"
+                    INSERT INTO AUDIT_LOG(USERNAME, ACTION, TABLE_NAME, RECORD_ID)
+                    VALUES (:username, :action, :tablename, :recordid)";
+
+                using (OracleCommand logCmd = new OracleCommand(logQuery, connection))
+                {
+                    logCmd.Parameters.Add("username", OracleDbType.Varchar2).Value = "ADMIN_" + currentAdminId;
+                    logCmd.Parameters.Add("action", OracleDbType.Varchar2).Value = action;
+                    logCmd.Parameters.Add("tablename", OracleDbType.Varchar2).Value = tableName;
+                    logCmd.Parameters.Add("recordid", OracleDbType.Int32).Value = recordId;
+
+                    logCmd.ExecuteNonQuery();
+                }
+            }
+            catch
+            {
+                // Bỏ qua lỗi log
             }
         }
 
@@ -270,7 +478,7 @@ namespace DoAnBMCSDL_TURC
         {
             if (dgvNhanVien.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Vui lòng chọn một nhân viên để cập nhật lương", "Thông báo",
+                MessageBox.Show("Vui lòng chọn một nhân viên", "Thông báo",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -285,11 +493,12 @@ namespace DoAnBMCSDL_TURC
             int selectedMaNV = Convert.ToInt32(dgvNhanVien.SelectedRows[0].Cells["MaNV"].Value);
             string selectedName = dgvNhanVien.SelectedRows[0].Cells["HoTenNV"].Value.ToString();
 
-            DialogResult confirm = MessageBox.Show($"Bạn có chắc chắn muốn cập nhật lương cho nhân viên:\n" +
-                                                 $"{selectedName} (Mã: {selectedMaNV})\n" +
-                                                 $"Lương mới: {txtLuongMoi.Text} VND?",
-                                                 "Xác nhận cập nhật",
-                                                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult confirm = MessageBox.Show(
+                $"Cập nhật lương cho:\n{selectedName} (Mã: {selectedMaNV})\n" +
+                $"Lương mới: {txtLuongMoi.Text} VND?",
+                "Xác nhận",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
             if (confirm != DialogResult.Yes) return;
 
@@ -303,36 +512,27 @@ namespace DoAnBMCSDL_TURC
                     cmd.Parameters.Add("p_manv", OracleDbType.Int32).Value = selectedMaNV;
                     cmd.Parameters.Add("p_luong_moi", OracleDbType.Varchar2).Value = txtLuongMoi.Text;
 
-                    connection.Open();
                     cmd.ExecuteNonQuery();
-                    connection.Close();
 
                     MessageBox.Show("Cập nhật lương thành công!", "Thành công",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    // Ghi lại audit log và reload
                     LoadAuditLogData();
+                    txtLuongMoi.Clear();
                 }
             }
             catch (OracleException ex)
             {
-                connection.Close();
-                if (ex.Number == 20008) // Lỗi quyền
+                if (ex.Number == 20008)
                 {
                     MessageBox.Show("Chỉ ADMIN mới được cập nhật lương!", "Lỗi quyền",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else
                 {
-                    MessageBox.Show($"Lỗi cập nhật lương: {ex.Message}", "Lỗi",
+                    MessageBox.Show($"Lỗi: {ex.Message}", "Lỗi",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
-            }
-            catch (Exception ex)
-            {
-                connection.Close();
-                MessageBox.Show($"Lỗi: {ex.Message}", "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -348,7 +548,19 @@ namespace DoAnBMCSDL_TURC
 
             try
             {
-                string query = "SELECT * FROM V_NHANVIEN_BASIC WHERE UPPER(HoTenNV) LIKE UPPER(:search) ORDER BY MaNV";
+                string query = @"
+                    SELECT 
+                        MaNV,
+                        HoTenNV,
+                        DiaChiNV,
+                        GioiTinhNV,
+                        NgayTao,
+                        NguoiTao
+                    FROM V_NHANVIEN_BASIC 
+                    WHERE UPPER(HoTenNV) LIKE UPPER(:search) 
+                       OR CAST(MaNV AS VARCHAR2(10)) LIKE :search
+                    ORDER BY MaNV";
+
                 OracleCommand cmd = new OracleCommand(query, connection);
                 cmd.Parameters.Add("search", OracleDbType.NVarchar2).Value = $"%{searchText}%";
 
@@ -358,6 +570,7 @@ namespace DoAnBMCSDL_TURC
 
                 dgvNhanVien.DataSource = dt;
                 lblThongBao.Text = $"Tìm thấy {dt.Rows.Count} nhân viên";
+                lblThongBao.ForeColor = dt.Rows.Count > 0 ? Color.Green : Color.Orange;
             }
             catch (Exception ex)
             {
@@ -366,138 +579,21 @@ namespace DoAnBMCSDL_TURC
             }
         }
 
-        private void btnXemAudit_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                DateTime fromDate = dtpTuNgay.Value;
-                DateTime toDate = dtpDenNgay.Value.AddDays(1); // Bao gồm cả ngày cuối
-                string actionType = cmbLoaiAudit.SelectedItem?.ToString();
-
-                string query = @"
-                    SELECT LOG_ID, LOG_TIME, USERNAME, ACTION, 
-                           TABLE_NAME, RECORD_ID, IP_ADDRESS 
-                    FROM AUDIT_LOG 
-                    WHERE TABLE_NAME = 'NHANVIEN' 
-                    AND LOG_TIME BETWEEN :fromDate AND :toDate";
-
-                if (actionType != null && actionType != "Tất cả")
-                {
-                    query += " AND ACTION = :action";
-                }
-
-                query += " ORDER BY LOG_TIME DESC";
-
-                OracleCommand cmd = new OracleCommand(query, connection);
-                cmd.Parameters.Add("fromDate", OracleDbType.Date).Value = fromDate;
-                cmd.Parameters.Add("toDate", OracleDbType.Date).Value = toDate;
-
-                if (actionType != null && actionType != "Tất cả")
-                {
-                    cmd.Parameters.Add("action", OracleDbType.Varchar2).Value = actionType;
-                }
-
-                OracleDataAdapter adapter = new OracleDataAdapter(cmd);
-                DataTable dt = new DataTable();
-                adapter.Fill(dt);
-
-                dgvAuditLog.DataSource = dt;
-                lblThongBao.Text = $"Đã tải {dt.Rows.Count} bản ghi audit log";
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Lỗi tải audit log: {ex.Message}", "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void btnXuatBaoCao_Click(object sender, EventArgs e)
-        {
-            SaveFileDialog saveFileDialog = new SaveFileDialog();
-            saveFileDialog.Filter = "Excel Files|*.xlsx";
-            saveFileDialog.Title = "Xuất báo cáo Audit Log";
-            saveFileDialog.FileName = $"Audit_Log_NhanVien_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-
-            if (saveFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                try
-                {
-                    using (ExcelPackage excel = new ExcelPackage())
-                    {
-                        ExcelWorksheet worksheet = excel.Workbook.Worksheets.Add("Audit Log");
-
-                        // Header
-                        worksheet.Cells[1, 1].Value = "LOG_ID";
-                        worksheet.Cells[1, 2].Value = "THỜI GIAN";
-                        worksheet.Cells[1, 3].Value = "NGƯỜI DÙNG";
-                        worksheet.Cells[1, 4].Value = "HÀNH ĐỘNG";
-                        worksheet.Cells[1, 5].Value = "BẢNG";
-                        worksheet.Cells[1, 6].Value = "ID BẢN GHI";
-                        worksheet.Cells[1, 7].Value = "ĐỊA CHỈ IP";
-
-                        // Style header
-                        using (var range = worksheet.Cells[1, 1, 1, 7])
-                        {
-                            range.Style.Font.Bold = true;
-                            range.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
-                            range.Style.Fill.BackgroundColor.SetColor(Color.LightBlue);
-                            range.Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
-                        }
-
-                        // Data
-                        DataTable dt = (DataTable)dgvAuditLog.DataSource;
-                        if (dt != null)
-                        {
-                            for (int i = 0; i < dt.Rows.Count; i++)
-                            {
-                                worksheet.Cells[i + 2, 1].Value = dt.Rows[i]["LOG_ID"];
-                                worksheet.Cells[i + 2, 2].Value = dt.Rows[i]["LOG_TIME"];
-                                worksheet.Cells[i + 2, 3].Value = dt.Rows[i]["USERNAME"];
-                                worksheet.Cells[i + 2, 4].Value = dt.Rows[i]["ACTION"];
-                                worksheet.Cells[i + 2, 5].Value = dt.Rows[i]["TABLE_NAME"];
-                                worksheet.Cells[i + 2, 6].Value = dt.Rows[i]["RECORD_ID"];
-                                worksheet.Cells[i + 2, 7].Value = dt.Rows[i]["IP_ADDRESS"];
-                            }
-
-                            // Auto fit columns
-                            worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
-                        }
-
-                        // Lưu file
-                        FileInfo excelFile = new FileInfo(saveFileDialog.FileName);
-                        excel.SaveAs(excelFile);
-
-                        MessageBox.Show($"Xuất báo cáo thành công!\nĐã lưu tại: {saveFileDialog.FileName}",
-                            "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Lỗi xuất báo cáo: {ex.Message}", "Lỗi",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
-        }
-
         private void dgvNhanVien_SelectionChanged(object sender, EventArgs e)
         {
             if (dgvNhanVien.SelectedRows.Count > 0)
             {
                 DataGridViewRow row = dgvNhanVien.SelectedRows[0];
-                txtMaNV.Text = row.Cells["MaNV"].Value.ToString();
-                txtHoTen.Text = row.Cells["HoTenNV"].Value.ToString();
-                txtSDT.Text = row.Cells["SDT"].Value.ToString();
-                txtEmail.Text = row.Cells["Email"].Value.ToString();
-                txtDiaChi.Text = row.Cells["DiaChi"].Value.ToString();
+                txtMaNV.Text = row.Cells["MaNV"].Value?.ToString() ?? "";
+                txtHoTen.Text = row.Cells["HoTenNV"].Value?.ToString() ?? "";
+                txtDiaChi.Text = row.Cells["DiaChiNV"].Value?.ToString() ?? "";
 
-                string gioiTinh = row.Cells["GioiTinh"].Value.ToString();
-                cmbGioiTinh.SelectedItem = gioiTinh;
-
-                // Reset các trường bảo mật
-                txtMatKhau.Text = "NV@123456";
-                txtLuong.Text = "10000000";
-                txtCMND.Text = "";
-                txtLuongMoi.Text = "";
+                if (row.Cells["GioiTinhNV"].Value != null)
+                {
+                    string gioiTinh = row.Cells["GioiTinhNV"].Value.ToString();
+                    if (cmbGioiTinh.Items.Contains(gioiTinh))
+                        cmbGioiTinh.SelectedItem = gioiTinh;
+                }
             }
         }
 
@@ -509,21 +605,19 @@ namespace DoAnBMCSDL_TURC
             txtEmail.Clear();
             txtDiaChi.Clear();
             txtMatKhau.Text = "NV@123456";
-            txtLuong.Text = "10000000";
-            txtCMND.Clear();
-            txtLuongMoi.Clear();
+            if (txtLuong != null)
+                txtLuong.Text = "10000000";
+            if (txtCMND != null)
+                txtCMND.Clear();
+            if (txtLuongMoi != null)
+                txtLuongMoi.Clear();
             cmbGioiTinh.SelectedIndex = -1;
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             base.OnFormClosing(e);
-            connection?.Close();
-        }
-
-        private void label4_Click(object sender, EventArgs e)
-        {
-
+            // Không đóng connection vì nó được quản lý bởi Database class
         }
     }
 }

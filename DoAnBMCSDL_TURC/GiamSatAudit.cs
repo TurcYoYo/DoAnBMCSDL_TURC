@@ -76,7 +76,7 @@ namespace DoAnBMCSDL_TURC
         }
 
 
-        private void GiamSatAudit_Load(object sender, EventArgs e)  // THÊM METHOD NÀY
+        private void GiamSatAudit_Load(object sender, EventArgs e)
         {
             try
             {

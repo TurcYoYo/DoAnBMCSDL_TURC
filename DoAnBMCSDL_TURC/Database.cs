@@ -1,15 +1,17 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Data;
-using System.Windows.Forms;
-
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using Oracle.ManagedDataAccess.Client;
+using System.Windows.Forms;
 
 namespace DoAnBMCSDL_TURC
 {
     public class Database
     {
-        public static string ConnectionString;
-        public static OracleConnection Con { get; private set; }
+        public static OracleConnection Con { get; set; }
         public static string Host { get; set; }
         public static string Port { get; set; }
         public static string Sid { get; set; }
@@ -18,9 +20,11 @@ namespace DoAnBMCSDL_TURC
 
         public static void Set_Database(string host, string port, string sid, string user, string pass)
         {
-            Con = new OracleConnection();
-            Con.ConnectionString = "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + host + ")(PORT=" + port + "))(CONNECT_DATA=(SERVICE_NAME=" + sid + ")));User Id=" + user + ";Password=" + pass + ";";
-            ConnectionString = Con.ConnectionString; // THÊM DÒNG NÀY
+            Host = host;
+            Port = port;
+            Sid = sid;
+            User = user;
+            Pass = pass;
         }
 
         public static void Set_Database(string user, string pass)
@@ -47,13 +51,6 @@ namespace DoAnBMCSDL_TURC
 
                 Con = new OracleConnection(connectionString);
                 Con.Open();
-
-                // Test connection với simple query
-                using (OracleCommand testCmd = new OracleCommand("SELECT 1 FROM DUAL", Con))
-                {
-                    testCmd.ExecuteScalar();
-                }
-
                 return true;
             }
             catch (Exception ex)
@@ -62,6 +59,7 @@ namespace DoAnBMCSDL_TURC
                 return false;
             }
         }
+
 
         public static bool ConncetSYS()
         {
@@ -106,89 +104,14 @@ namespace DoAnBMCSDL_TURC
             {
                 Con.Close();
                 Con.Dispose();
-                Con = null;
-            }
-        }
-
-        // Hàm kiểm tra đăng nhập (giữ lại cho tương thích)
-        public static bool TestLogin(
-            string username,
-            string password,
-            out string errorMessage,
-            out string tenNV,
-            out string maQuyen,
-            out string tenQuyen,
-            out bool isQuanLy)
-        {
-            errorMessage = "";
-            tenNV = "";
-            maQuyen = "";
-            tenQuyen = "";
-            isQuanLy = false;
-
-            try
-            {
-                // Kiểm tra với stored procedure LOGIN_NV
-                using (OracleCommand cmd = new OracleCommand("LOGIN_NV", Con))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    cmd.Parameters.Add("p_manv", OracleDbType.Varchar2).Value = username;
-                    cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = password;
-                    cmd.Parameters.Add("result", OracleDbType.Varchar2, 200).Direction = ParameterDirection.ReturnValue;
-
-                    cmd.ExecuteNonQuery();
-
-                    string result = cmd.Parameters["result"].Value?.ToString() ?? "";
-
-                    if (result.StartsWith("SUCCESS"))
-                    {
-                        string[] parts = result.Split('|');
-                        if (parts.Length >= 3)
-                        {
-                            tenNV = parts[2];
-                            maQuyen = parts[1];
-                            tenQuyen = (maQuyen == "999") ? "ADMIN" : "STAFF";
-                            isQuanLy = (maQuyen == "999");
-                            return true;
-                        }
-                    }
-
-                    errorMessage = GetLoginErrorMessage(result);
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                errorMessage = $"Lỗi hệ thống: {ex.Message}";
-                return false;
-            }
-        }
-
-        private static string GetLoginErrorMessage(string loginResult)
-        {
-            switch (loginResult)
-            {
-                case "USER_NOT_FOUND":
-                    return "Mã nhân viên không tồn tại!";
-                case "INVALID_PASSWORD":
-                    return "Mật khẩu không đúng!";
-                case "ACCOUNT_LOCKED":
-                    return "Tài khoản đã bị khóa!";
-                case "TOO_MANY_FAILED_ATTEMPTS":
-                    return "Quá nhiều lần đăng nhập sai!";
-                default:
-                    return $"Lỗi đăng nhập: {loginResult}";
             }
         }
 
         public Database() { }
-
         public Database(string host, string port, string sid, string user, string pass)
         {
             Host = host; Port = port; Sid = sid; User = user; Pass = pass;
         }
-
         public bool Ketnoi()
         {
             string conString = "Data Source=" + Host + ":" + Port + "/" + Sid + ";" +

@@ -58,64 +58,62 @@ namespace DoAnBMCSDL_TURC
         {
             try
             {
-                using (OracleConnection conn = new OracleConnection(connectionString))
+                // SỬA: Dùng Database.Con
+                OracleConnection conn = Database.Con;
+                string query = "";
+
+                if (userRole == "ADMIN" || userRole == "STAFF")
                 {
-                    conn.Open();
-                    string query = "";
+                    query = @"SELECT 
+                    d.MaDon,
+                    d.MaKH,
+                    k.HoTenKH,
+                    d.NgayDat,
+                    d.TongTien,
+                    d.PhiShip,
+                    d.ThueVAT,
+                    ht.TenHTTT AS HinhThucThanhToan
+                FROM DonDatHang d
+                JOIN KhachHang k ON d.MaKH = k.MaKH
+                LEFT JOIN HinhThucThanhToan ht ON d.MaHTTT = ht.MaHTTT
+                ORDER BY d.NgayDat DESC";
+                }
+                else
+                {
+                    query = @"SELECT 
+                    d.MaDon,
+                    d.MaKH,
+                    d.NgayDat,
+                    d.TongTien,
+                    d.PhiShip,
+                    d.ThueVAT
+                FROM DonDatHang d
+                WHERE d.MaKH = :MaKH
+                ORDER BY d.NgayDat DESC";
+                }
 
-                    if (userRole == "ADMIN" || userRole == "STAFF")
+                using (OracleDataAdapter adapter = new OracleDataAdapter(query, conn))
+                {
+                    if (userRole != "ADMIN" && userRole != "STAFF")
                     {
-                        query = @"SELECT 
-                            d.MaDon,
-                            d.MaKH,
-                            k.HoTenKH,
-                            d.NgayDat,
-                            d.TongTien,
-                            d.PhiShip,
-                            d.ThueVAT,
-                            ht.TenHTTT AS HinhThucThanhToan
-                        FROM DonDatHang d
-                        JOIN KhachHang k ON d.MaKH = k.MaKH
-                        LEFT JOIN HinhThucThanhToan ht ON d.MaHTTT = ht.MaHTTT
-                        ORDER BY d.NgayDat DESC";
-                    }
-                    else
-                    {
-                        query = @"SELECT 
-                            d.MaDon,
-                            d.MaKH,
-                            d.NgayDat,
-                            d.TongTien,
-                            d.PhiShip,
-                            d.ThueVAT
-                        FROM DonDatHang d
-                        WHERE d.MaKH = :MaKH
-                        ORDER BY d.NgayDat DESC";
-                    }
-
-                    using (OracleDataAdapter adapter = new OracleDataAdapter(query, conn))
-                    {
-                        if (userRole != "ADMIN" && userRole != "STAFF")
-                        {
-                            adapter.SelectCommand.Parameters.Add("MaKH", OracleDbType.Int32).Value = currentUserId;
-                        }
-
-                        dtOrders = new DataTable();
-                        adapter.Fill(dtOrders);
+                        adapter.SelectCommand.Parameters.Add("MaKH", OracleDbType.Int32).Value = currentUserId;
                     }
 
-                    dgvOrders.DataSource = dtOrders;
+                    dtOrders = new DataTable();
+                    adapter.Fill(dtOrders);
+                }
 
-                    if (dgvOrders.Columns.Contains("TongTien"))
-                    {
-                        dgvOrders.Columns["TongTien"].DefaultCellStyle.Format = "N0";
-                        dgvOrders.Columns["TongTien"].HeaderText = "Tổng tiền";
-                    }
-                    if (dgvOrders.Columns.Contains("PhiShip"))
-                    {
-                        dgvOrders.Columns["PhiShip"].DefaultCellStyle.Format = "N0";
-                        dgvOrders.Columns["PhiShip"].HeaderText = "Phí ship";
-                    }
+                dgvOrders.DataSource = dtOrders;
+
+                if (dgvOrders.Columns.Contains("TongTien"))
+                {
+                    dgvOrders.Columns["TongTien"].DefaultCellStyle.Format = "N0";
+                    dgvOrders.Columns["TongTien"].HeaderText = "Tổng tiền";
+                }
+                if (dgvOrders.Columns.Contains("PhiShip"))
+                {
+                    dgvOrders.Columns["PhiShip"].DefaultCellStyle.Format = "N0";
+                    dgvOrders.Columns["PhiShip"].HeaderText = "Phí ship";
                 }
             }
             catch (Exception ex)
@@ -129,33 +127,31 @@ namespace DoAnBMCSDL_TURC
         {
             try
             {
-                using (OracleConnection conn = new OracleConnection(connectionString))
+                // SỬA: Dùng Database.Con
+                OracleConnection conn = Database.Con;
+                string query = @"SELECT 
+                ct.MaSach,
+                s.TenSach,
+                ct.SoLuongCTDDH AS SoLuong,
+                ct.DonGiaCTDDH AS DonGia,
+                (ct.SoLuongCTDDH * ct.DonGiaCTDDH) AS ThanhTien
+            FROM ChiTietDonDH ct
+            JOIN Sach s ON ct.MaSach = s.MaSach
+            WHERE ct.MaDon = :MaDon";
+
+                using (OracleDataAdapter adapter = new OracleDataAdapter(query, conn))
                 {
-                    conn.Open();
-                    string query = @"SELECT 
-                        ct.MaSach,
-                        s.TenSach,
-                        ct.SoLuongCTDDH AS SoLuong,
-                        ct.DonGiaCTDDH AS DonGia,
-                        (ct.SoLuongCTDDH * ct.DonGiaCTDDH) AS ThanhTien
-                    FROM ChiTietDonDH ct
-                    JOIN Sach s ON ct.MaSach = s.MaSach
-                    WHERE ct.MaDon = :MaDon";
-
-                    using (OracleDataAdapter adapter = new OracleDataAdapter(query, conn))
-                    {
-                        adapter.SelectCommand.Parameters.Add("MaDon", OracleDbType.Int32).Value = orderId;
-                        dtOrderDetails = new DataTable();
-                        adapter.Fill(dtOrderDetails);
-                    }
-
-                    dgvOrderDetails.DataSource = dtOrderDetails;
-
-                    if (dgvOrderDetails.Columns.Contains("DonGia"))
-                        dgvOrderDetails.Columns["DonGia"].DefaultCellStyle.Format = "N0";
-                    if (dgvOrderDetails.Columns.Contains("ThanhTien"))
-                        dgvOrderDetails.Columns["ThanhTien"].DefaultCellStyle.Format = "N0";
+                    adapter.SelectCommand.Parameters.Add("MaDon", OracleDbType.Int32).Value = orderId;
+                    dtOrderDetails = new DataTable();
+                    adapter.Fill(dtOrderDetails);
                 }
+
+                dgvOrderDetails.DataSource = dtOrderDetails;
+
+                if (dgvOrderDetails.Columns.Contains("DonGia"))
+                    dgvOrderDetails.Columns["DonGia"].DefaultCellStyle.Format = "N0";
+                if (dgvOrderDetails.Columns.Contains("ThanhTien"))
+                    dgvOrderDetails.Columns["ThanhTien"].DefaultCellStyle.Format = "N0";
             }
             catch (Exception ex)
             {
@@ -345,20 +341,18 @@ namespace DoAnBMCSDL_TURC
 
             try
             {
-                using (OracleConnection conn = new OracleConnection(connectionString))
-                {
-                    conn.Open();
-                    OracleCommand cmd = new OracleCommand(
-                        "SELECT GET_SOTHE_DECRYPTED(:MaDon) FROM DUAL", conn);
-                    cmd.Parameters.Add("MaDon", OracleDbType.Int32).Value = orderId;
+                // Dùng Database.Con
+                OracleConnection conn = Database.Con;
+                OracleCommand cmd = new OracleCommand(
+                    "SELECT GET_SOTHE_DECRYPTED(:MaDon) FROM DUAL", conn);
+                cmd.Parameters.Add("MaDon", OracleDbType.Int32).Value = orderId;
 
-                    string cardNumber = cmd.ExecuteScalar()?.ToString();
+                string cardNumber = cmd.ExecuteScalar()?.ToString();
 
-                    MessageBox.Show($"Số thẻ: {cardNumber ?? "Không có"}\n\n" +
-                        "⚠ Chỉ Admin mới xem được thông tin này!",
-                        "Thông tin thanh toán",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
+                MessageBox.Show($"Số thẻ: {cardNumber ?? "Không có"}\n\n" +
+                    "⚠ Chỉ Admin mới xem được thông tin này!",
+                    "Thông tin thanh toán",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {

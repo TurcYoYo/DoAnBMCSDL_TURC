@@ -28,121 +28,175 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.chkShowPassword = new System.Windows.Forms.CheckBox();
-            this.btnExit = new System.Windows.Forms.Button();
+            this.cb_pass = new System.Windows.Forms.CheckBox();
             this.btnLogin = new System.Windows.Forms.Button();
-            this.txtPassword = new System.Windows.Forms.TextBox();
-            this.txtUsername = new System.Windows.Forms.TextBox();
-            this.lblPassword = new System.Windows.Forms.Label();
-            this.lblUsername = new System.Windows.Forms.Label();
-            this.lblTitle = new System.Windows.Forms.Label();
+            this.txtPass = new System.Windows.Forms.TextBox();
+            this.label6 = new System.Windows.Forms.Label();
+            this.txtUser = new System.Windows.Forms.TextBox();
+            this.label5 = new System.Windows.Forms.Label();
+            this.txtSid = new System.Windows.Forms.TextBox();
+            this.label4 = new System.Windows.Forms.Label();
+            this.txtPort = new System.Windows.Forms.TextBox();
+            this.label3 = new System.Windows.Forms.Label();
+            this.txtHost = new System.Windows.Forms.TextBox();
+            this.label2 = new System.Windows.Forms.Label();
+            this.lblLogin = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
-            // chkShowPassword
+            // cb_pass
             // 
-            this.chkShowPassword.AutoSize = true;
-            this.chkShowPassword.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.chkShowPassword.Location = new System.Drawing.Point(32, 188);
-            this.chkShowPassword.Name = "chkShowPassword";
-            this.chkShowPassword.Size = new System.Drawing.Size(121, 19);
-            this.chkShowPassword.TabIndex = 19;
-            this.chkShowPassword.Text = "Hiển thị mật khẩu";
-            this.chkShowPassword.UseVisualStyleBackColor = true;
-            // 
-            // btnExit
-            // 
-            this.btnExit.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(76)))), ((int)(((byte)(60)))));
-            this.btnExit.FlatAppearance.BorderSize = 0;
-            this.btnExit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnExit.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.btnExit.ForeColor = System.Drawing.Color.White;
-            this.btnExit.Location = new System.Drawing.Point(190, 222);
-            this.btnExit.Name = "btnExit";
-            this.btnExit.Size = new System.Drawing.Size(141, 39);
-            this.btnExit.TabIndex = 21;
-            this.btnExit.Text = "THOÁT";
-            this.btnExit.UseVisualStyleBackColor = false;
+            this.cb_pass.AutoSize = true;
+            this.cb_pass.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.cb_pass.Location = new System.Drawing.Point(5, 248);
+            this.cb_pass.Name = "cb_pass";
+            this.cb_pass.Size = new System.Drawing.Size(131, 24);
+            this.cb_pass.TabIndex = 82;
+            this.cb_pass.Text = "Hiện mật khẩu";
+            this.cb_pass.UseVisualStyleBackColor = true;
+            this.cb_pass.Click += new System.EventHandler(this.cb_pass_CheckedChanged);
             // 
             // btnLogin
             // 
-            this.btnLogin.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(41)))), ((int)(((byte)(128)))), ((int)(((byte)(185)))));
-            this.btnLogin.FlatAppearance.BorderSize = 0;
-            this.btnLogin.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLogin.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.btnLogin.ForeColor = System.Drawing.Color.White;
-            this.btnLogin.Location = new System.Drawing.Point(32, 222);
+            this.btnLogin.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.btnLogin.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.btnLogin.Location = new System.Drawing.Point(150, 245);
             this.btnLogin.Name = "btnLogin";
-            this.btnLogin.Size = new System.Drawing.Size(141, 39);
-            this.btnLogin.TabIndex = 20;
-            this.btnLogin.Text = "ĐĂNG NHẬP";
-            this.btnLogin.UseVisualStyleBackColor = false;
-            this.btnLogin.Click += new System.EventHandler(this.btnLogin_Click_1);
+            this.btnLogin.Size = new System.Drawing.Size(75, 28);
+            this.btnLogin.TabIndex = 81;
+            this.btnLogin.Text = "Login";
+            this.btnLogin.UseVisualStyleBackColor = true;
+            this.btnLogin.Click += new System.EventHandler(this.btnLogin_Click);
             // 
-            // txtPassword
+            // txtPass
             // 
-            this.txtPassword.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.txtPassword.Location = new System.Drawing.Point(32, 157);
-            this.txtPassword.Name = "txtPassword";
-            this.txtPassword.Size = new System.Drawing.Size(301, 29);
-            this.txtPassword.TabIndex = 18;
-            this.txtPassword.UseSystemPasswordChar = true;
+            this.txtPass.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.txtPass.Location = new System.Drawing.Point(108, 202);
+            this.txtPass.Name = "txtPass";
+            this.txtPass.Size = new System.Drawing.Size(249, 26);
+            this.txtPass.TabIndex = 79;
+            this.txtPass.UseSystemPasswordChar = true;
             // 
-            // txtUsername
+            // label6
             // 
-            this.txtUsername.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.txtUsername.Location = new System.Drawing.Point(32, 97);
-            this.txtUsername.Name = "txtUsername";
-            this.txtUsername.Size = new System.Drawing.Size(301, 29);
-            this.txtUsername.TabIndex = 17;
+            this.label6.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.label6.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.label6.Location = new System.Drawing.Point(19, 205);
+            this.label6.Name = "label6";
+            this.label6.Size = new System.Drawing.Size(83, 19);
+            this.label6.TabIndex = 71;
+            this.label6.Text = "Password:";
+            this.label6.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
-            // lblPassword
+            // txtUser
             // 
-            this.lblPassword.AutoSize = true;
-            this.lblPassword.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblPassword.Location = new System.Drawing.Point(32, 136);
-            this.lblPassword.Name = "lblPassword";
-            this.lblPassword.Size = new System.Drawing.Size(75, 20);
-            this.lblPassword.TabIndex = 14;
-            this.lblPassword.Text = "Mật Khẩu:";
+            this.txtUser.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.txtUser.Location = new System.Drawing.Point(108, 170);
+            this.txtUser.Name = "txtUser";
+            this.txtUser.Size = new System.Drawing.Size(249, 26);
+            this.txtUser.TabIndex = 78;
             // 
-            // lblUsername
+            // label5
             // 
-            this.lblUsername.AutoSize = true;
-            this.lblUsername.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblUsername.Location = new System.Drawing.Point(32, 75);
-            this.lblUsername.Name = "lblUsername";
-            this.lblUsername.Size = new System.Drawing.Size(105, 20);
-            this.lblUsername.TabIndex = 15;
-            this.lblUsername.Text = "Mã Nhân Viên:";
+            this.label5.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.label5.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.label5.Location = new System.Drawing.Point(19, 173);
+            this.label5.Name = "label5";
+            this.label5.Size = new System.Drawing.Size(83, 19);
+            this.label5.TabIndex = 72;
+            this.label5.Text = "User:";
+            this.label5.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
-            // lblTitle
+            // txtSid
             // 
-            this.lblTitle.AutoSize = true;
-            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(41)))), ((int)(((byte)(128)))), ((int)(((byte)(185)))));
-            this.lblTitle.Location = new System.Drawing.Point(12, 9);
-            this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(340, 37);
-            this.lblTitle.TabIndex = 16;
-            this.lblTitle.Text = "HỆ THỐNG QUẢN LÝ BAR";
-            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.txtSid.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.txtSid.Location = new System.Drawing.Point(108, 138);
+            this.txtSid.Name = "txtSid";
+            this.txtSid.Size = new System.Drawing.Size(249, 26);
+            this.txtSid.TabIndex = 77;
             // 
-            // Login
+            // label4
+            // 
+            this.label4.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.label4.Location = new System.Drawing.Point(19, 141);
+            this.label4.Name = "label4";
+            this.label4.Size = new System.Drawing.Size(83, 19);
+            this.label4.TabIndex = 73;
+            this.label4.Text = "Sid:";
+            this.label4.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtPort
+            // 
+            this.txtPort.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.txtPort.Location = new System.Drawing.Point(108, 106);
+            this.txtPort.Name = "txtPort";
+            this.txtPort.Size = new System.Drawing.Size(249, 26);
+            this.txtPort.TabIndex = 74;
+            // 
+            // label3
+            // 
+            this.label3.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.label3.Location = new System.Drawing.Point(19, 109);
+            this.label3.Name = "label3";
+            this.label3.Size = new System.Drawing.Size(83, 19);
+            this.label3.TabIndex = 75;
+            this.label3.Text = "Port:";
+            this.label3.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtHost
+            // 
+            this.txtHost.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.txtHost.Location = new System.Drawing.Point(108, 74);
+            this.txtHost.Name = "txtHost";
+            this.txtHost.Size = new System.Drawing.Size(249, 26);
+            this.txtHost.TabIndex = 69;
+            // 
+            // label2
+            // 
+            this.label2.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.label2.Location = new System.Drawing.Point(19, 77);
+            this.label2.Name = "label2";
+            this.label2.Size = new System.Drawing.Size(83, 23);
+            this.label2.TabIndex = 76;
+            this.label2.Text = "Host:";
+            this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // lblLogin
+            // 
+            this.lblLogin.Dock = System.Windows.Forms.DockStyle.Top;
+            this.lblLogin.Font = new System.Drawing.Font("Microsoft Sans Serif", 18F);
+            this.lblLogin.ForeColor = System.Drawing.Color.OrangeRed;
+            this.lblLogin.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.lblLogin.Location = new System.Drawing.Point(0, 0);
+            this.lblLogin.Name = "lblLogin";
+            this.lblLogin.Size = new System.Drawing.Size(384, 34);
+            this.lblLogin.TabIndex = 70;
+            this.lblLogin.Text = "Login";
+            this.lblLogin.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // frmLogin
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(361, 280);
-            this.Controls.Add(this.chkShowPassword);
-            this.Controls.Add(this.btnExit);
+            this.ClientSize = new System.Drawing.Size(384, 281);
+            this.Controls.Add(this.cb_pass);
             this.Controls.Add(this.btnLogin);
-            this.Controls.Add(this.txtPassword);
-            this.Controls.Add(this.txtUsername);
-            this.Controls.Add(this.lblPassword);
-            this.Controls.Add(this.lblUsername);
-            this.Controls.Add(this.lblTitle);
-            this.Name = "Login";
+            this.Controls.Add(this.txtPass);
+            this.Controls.Add(this.label6);
+            this.Controls.Add(this.txtUser);
+            this.Controls.Add(this.label5);
+            this.Controls.Add(this.txtSid);
+            this.Controls.Add(this.label4);
+            this.Controls.Add(this.txtPort);
+            this.Controls.Add(this.label3);
+            this.Controls.Add(this.txtHost);
+            this.Controls.Add(this.label2);
+            this.Controls.Add(this.lblLogin);
+            this.Name = "frmLogin";
             this.Text = "Login";
-            this.Load += new System.EventHandler(this.Login_Load_2);
+            this.Load += new System.EventHandler(this.Login_Load);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -150,13 +204,19 @@
 
         #endregion
 
-        private System.Windows.Forms.CheckBox chkShowPassword;
-        private System.Windows.Forms.Button btnExit;
+        private System.Windows.Forms.CheckBox cb_pass;
         private System.Windows.Forms.Button btnLogin;
-        private System.Windows.Forms.TextBox txtPassword;
-        private System.Windows.Forms.TextBox txtUsername;
-        private System.Windows.Forms.Label lblPassword;
-        private System.Windows.Forms.Label lblUsername;
-        private System.Windows.Forms.Label lblTitle;
+        public System.Windows.Forms.TextBox txtPass;
+        private System.Windows.Forms.Label label6;
+        public System.Windows.Forms.TextBox txtUser;
+        private System.Windows.Forms.Label label5;
+        public System.Windows.Forms.TextBox txtSid;
+        private System.Windows.Forms.Label label4;
+        public System.Windows.Forms.TextBox txtPort;
+        private System.Windows.Forms.Label label3;
+        public System.Windows.Forms.TextBox txtHost;
+        private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.Label lblLogin;
     }
 }
+
